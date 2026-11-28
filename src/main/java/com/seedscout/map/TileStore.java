@@ -63,7 +63,6 @@ public final class TileStore {
             try {
                 Files.deleteIfExists(path);
             } catch (IOException ignored) {
-                // nothing else to do with an unreadable cache file
             }
             return Optional.empty();
         }
@@ -92,7 +91,6 @@ public final class TileStore {
             Files.write(tmp, out.toByteArray());
             Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ignored) {
-            // the disk cache is best effort; the tile is still shown from memory
         }
     }
 
@@ -125,7 +123,6 @@ public final class TileStore {
                 Files.deleteIfExists(p);
                 total -= size;
             } catch (IOException ignored) {
-                // skip files that cannot be removed
             }
         }
     }

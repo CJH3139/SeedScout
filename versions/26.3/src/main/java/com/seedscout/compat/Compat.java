@@ -50,7 +50,6 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
-/** Minecraft 26.3 implementations of the calls that differ between supported versions. */
 public final class Compat {
     public static final RenderPipeline SEE_THROUGH = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("seedscout", "pipeline/beam"))
@@ -123,13 +122,11 @@ public final class Compat {
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
         BiomeResolver resolver = generator.getBiomeSource().createUncachedResolver(randomState);
         BiomeManager biomes = new BiomeManager(regionBiomes(chunk, resolver), BiomeManager.obfuscateSeed(seed));
-        // A null region makes carvers read their biomes from the resolver; null possible biomes skips an optimization only.
         generator.buildTerrain(chunk, Blender.empty(), randomState, EmptyStructureManager.INSTANCE, biomes, null, null).join();
         chunk.setPersistedStatus(ChunkStatus.TERRAIN);
         return chunk;
     }
 
-    // What a WorldGenRegion around this chunk reads: the chunk's own biomes inside it, its neighbors' (unblended) biomes outside.
     private static BiomeResolver regionBiomes(ProtoChunk chunk, BiomeResolver resolver) {
         ChunkPos pos = chunk.getPos();
         int minQuartY = QuartPos.fromBlock(chunk.getMinY());
@@ -144,12 +141,10 @@ public final class Compat {
         throw new IllegalArgumentException("Terrain needs a RegistryAccess, got " + lookup.getClass().getName());
     }
 
-    /** Fuzzed block biomes straight from the biome source, as a level without chunks would give them. */
     public static BiomeManager biomeManager(BiomeSource source, RandomState randomState, long seed) {
         return new BiomeManager(source.createUncachedResolver(randomState), BiomeManager.obfuscateSeed(seed));
     }
 
-    /** A structure start as {@code ChunkGenerator.tryGenerateStructure} makes it, with no template manager. */
     public static StructureStart generateStructure(Holder<Structure> structure, ResourceKey<Level> dimension, RegistryAccess registries,
                                                    ChunkGenerator generator, BiomeSource biomeSource, RandomState randomState,
                                                    long seed, ChunkPos pos, LevelHeightAccessor height) {

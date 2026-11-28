@@ -50,7 +50,6 @@ class FeatureIndexTest {
         }
     }
 
-    /** One hit in the middle of every chunk, so a region's hit count is its chunk count. */
     private static List<FeatureFinder.FeatureHit> oneHit(Identifier id, int chunkX, int chunkZ) {
         return List.of(new FeatureFinder.FeatureHit(id, (chunkX << 4) + 8, 0, (chunkZ << 4) + 8));
     }
@@ -95,10 +94,8 @@ class FeatureIndexTest {
         List<Double> costly = worker.queue.stream().map(Job::priority).filter(p -> p > 0).toList();
         assertEquals(3, costly.size());
         for (double priority : costly) assertTrue(priority >= FeatureIndex.COSTLY_PRIORITY);
-        // Regions 0, 1, 2 along x; the view center is in region 1.
         assertTrue(costly.get(1) < costly.get(0));
         assertTrue(costly.get(1) < costly.get(2));
-        // The geode region keeps its old priority.
         assertEquals(1, worker.queue.stream().filter(job -> job.priority() == 0.0).count());
     }
 
@@ -111,7 +108,6 @@ class FeatureIndexTest {
         main.drain();
         assertEquals(0, probes.get());
         assertEquals(0, index.pendingCount());
-        // Not cached as empty: asking again submits it again.
         assertTrue(queryOneRegion(index, DUNGEON).isEmpty());
         assertEquals(1, worker.queue.size());
     }
@@ -120,7 +116,6 @@ class FeatureIndexTest {
     void costlyRegionOutOfViewIsNotWanted() {
         FeatureIndex index = counting();
         queryOneRegion(index, DUNGEON);
-        // Panned far away: the old region is not part of this query.
         index.query(10 * COSTLY_BLOCKS, 0, 11 * COSTLY_BLOCKS - 1, COSTLY_BLOCKS - 1, Set.of(DUNGEON));
         worker.queue.get(0).task().run();
         assertEquals(0, probes.get());

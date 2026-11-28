@@ -11,20 +11,11 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 
-/**
- * Nearest-first chunk search on several threads. Chunks are handed out in square rings from the center, and the search
- * stops once rings 0..r are all scanned and the k-th nearest hit is no farther than {@code r * 16} blocks: every block of
- * an unscanned chunk is farther than that, so the result is exactly the k nearest hits within the scanned square.
- *
- * <p>The calling thread scans chunks too and only waits for helpers that already took a chunk, so it never waits on
- * queued work. Helpers run on a dedicated pool, never on the caller's pool.
- */
 public final class RingSearch {
     interface ChunkHits {
         List<FeatureFinder.FeatureHit> inChunk(int chunkX, int chunkZ);
     }
 
-    /** Called with chunks scanned so far and chunks in the whole square, from any search thread. */
     public interface Progress {
         void update(int scanned, int total);
     }
@@ -80,10 +71,6 @@ public final class RingSearch {
         this.done = new boolean[total];
     }
 
-    /**
-     * The {@code maxResults} hits nearest to the center within {@code radiusChunks} rings, nearest first, using
-     * {@code threads} threads in all (the caller included). A cancelled search returns what it has so far.
-     */
     static List<FeatureFinder.FeatureHit> find(ChunkHits source, int centerX, int centerZ, int radiusChunks, int maxResults,
                                                int maxChunks, int threads, BooleanSupplier cancelled, Progress progress) {
         RingSearch search = new RingSearch(source, centerX, centerZ, radiusChunks, maxResults, maxChunks, cancelled, progress);
@@ -135,7 +122,6 @@ public final class RingSearch {
         return next++;
     }
 
-    /** Records a scanned chunk and claims the next one, or returns -1 when this thread should stop. */
     private int finish(int index, List<FeatureFinder.FeatureHit> found) {
         int scannedNow;
         int claimed;
@@ -158,7 +144,6 @@ public final class RingSearch {
         try {
             progress.update(scannedNow, total);
         } catch (Throwable t) {
-            // Fails the search like a chunk that threw, so the caller cannot wait forever on this thread's claim.
             fail(t, claimed >= 0);
             return -1;
         }
@@ -169,7 +154,6 @@ public final class RingSearch {
         fail(t, true);
     }
 
-    /** {@code claimed}: this thread holds a claimed chunk, which is given up. */
     private void fail(Throwable t, boolean claimed) {
         lock.lock();
         try {
@@ -182,7 +166,6 @@ public final class RingSearch {
         }
     }
 
-    /** With rings 0..r scanned, any other chunk's blocks are more than {@code r * 16} blocks from the center. */
     private boolean provenNearest(int ring) {
         if (hits.size() < maxResults) return false;
         double limit = (double) ring * 16;
@@ -194,7 +177,6 @@ public final class RingSearch {
     }
 
     private List<FeatureFinder.FeatureHit> nearest(List<FeatureFinder.FeatureHit> all, int limit) {
-        // Ties break by position, so the result does not depend on which thread finished first.
         return all.stream().sorted(Comparator.comparingDouble(this::distanceSq)
                         .thenComparingInt(FeatureFinder.FeatureHit::blockX)
                         .thenComparingInt(FeatureFinder.FeatureHit::blockZ)
@@ -208,7 +190,6 @@ public final class RingSearch {
         return dx * dx + dz * dz;
     }
 
-    /** Ring of the chunk at this index: ring 0 is the center, ring r holds indices (2r-1)^2 to (2r+1)^2 - 1. */
     static int ringOf(int index) {
         int r = (int) Math.ceil((Math.sqrt(index + 1.0) - 1) / 2);
         while (r > 0 && (2L * r - 1) * (2L * r - 1) > index) r--;
@@ -216,7 +197,6 @@ public final class RingSearch {
         return r;
     }
 
-    /** One past the last index of ring r. */
     private int ringEnd(int r) {
         long side = 2L * r + 1;
         return (int) Math.min(side * side, total);
@@ -230,7 +210,6 @@ public final class RingSearch {
         return offset(index)[1];
     }
 
-    /** Walks ring r's perimeter: top edge left to right, right edge down, bottom edge right to left, left edge up. */
     static int[] offset(int index) {
         int r = ringOf(index);
         if (r == 0) return new int[]{0, 0};

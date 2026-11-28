@@ -16,12 +16,7 @@ public final class FeatureIndex {
     public static final int REGION_CHUNKS = 16;
     public static final int REGION_BLOCKS = REGION_CHUNKS * 16;
     public static final int MAX_REGIONS_PER_QUERY = 256;
-    /**
-     * Costly features (dungeons build terrain per chunk) use smaller regions, so a screen needs fewer chunks outside the
-     * view and a region that leaves the view stops soon.
-     */
     public static final int COSTLY_REGION_CHUNKS = 4;
-    /** Costly regions queue after the visible map tiles (0 plus squared distance) and before the tile prefetch ring (1e15). */
     public static final double COSTLY_PRIORITY = 1.0e14;
 
     @FunctionalInterface
@@ -29,7 +24,6 @@ public final class FeatureIndex {
         List<FeatureFinder.FeatureHit> probe(Identifier featureId, int chunkX, int chunkZ);
     }
 
-    /** Runs a job off the main thread; lower priority values run first. */
     @FunctionalInterface
     public interface Scheduler {
         void submit(double priority, Runnable task);
@@ -44,7 +38,6 @@ public final class FeatureIndex {
     private final int costlyRegionChunks;
     private final Map<RegionKey, List<FeatureFinder.FeatureHit>> regions = new HashMap<>();
     private final Set<RegionKey> pending = new HashSet<>();
-    /** Costly regions the last query needed; a costly job stops before its next chunk once its region is not here. */
     private volatile Set<RegionKey> wanted = Set.of();
     private volatile int generation = 0;
 
@@ -52,11 +45,6 @@ public final class FeatureIndex {
         this(probe, (priority, task) -> worker.execute(task), mainThread, id -> false, COSTLY_REGION_CHUNKS);
     }
 
-    /**
-     * Regions of features matching {@code costly} are {@code costlyRegionChunks} chunks wide, are submitted at
-     * {@link #COSTLY_PRIORITY} plus their squared distance from the view center, and stop when no longer wanted. Other
-     * features use {@link #REGION_CHUNKS} wide regions at priority 0 and always finish.
-     */
     public FeatureIndex(ChunkProbe probe, Scheduler worker, Executor mainThread, Predicate<Identifier> costly, int costlyRegionChunks) {
         this.probe = probe;
         this.worker = worker;
@@ -104,7 +92,6 @@ public final class FeatureIndex {
                 }
             }
         }
-        // Published before submitting, so a new job never sees the previous query's set.
         wanted = nowWanted.isEmpty() ? Set.of() : nowWanted;
         double centerX = (minBlockX + (double) maxBlockX) / 2;
         double centerZ = (minBlockZ + (double) maxBlockZ) / 2;
@@ -131,7 +118,6 @@ public final class FeatureIndex {
                 for (int cx = 0; cx < size; cx++) {
                     for (int cz = 0; cz < size; cz++) {
                         if (slow && (gen != generation || !wanted.contains(key))) {
-                            // Abandoned: the partial hits are dropped and the region asked for again when it is wanted.
                             release(key, gen);
                             return;
                         }
@@ -163,7 +149,6 @@ public final class FeatureIndex {
         return pending.size();
     }
 
-    /** Nothing costly is wanted until the next query, so running costly regions stop; for when the map is not shown. */
     public void dropWanted() {
         wanted = Set.of();
     }

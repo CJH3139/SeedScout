@@ -17,7 +17,6 @@ public enum DungeonMob {
         return gridId;
     }
 
-    /** Maps vanilla's {@code MOBS[random.nextInt(4)]} roll: skeleton, zombie, zombie, spider. */
     public static DungeonMob fromRoll(int roll) {
         return switch (roll) {
             case 0 -> SKELETON;

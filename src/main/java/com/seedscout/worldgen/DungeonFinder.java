@@ -17,10 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 
-/**
- * Finds monster rooms by replaying vanilla decoration for {@code monster_room} and {@code monster_room_deep} on
- * generated terrain: placement and {@link DungeonRoom#place} share one random per feature, depth-first.
- */
 public final class DungeonFinder {
     public static final Identifier ANY = Identifier.fromNamespaceAndPath("seedscout", "dungeon");
     public static final List<Identifier> IDS = List.of(ANY,
@@ -53,10 +49,6 @@ public final class DungeonFinder {
         this.entries = entries;
     }
 
-    /**
-     * Null unless both placed features generate in this dimension. Builds no terrain. {@code structures} may be null,
-     * which skips the structure pieces vanilla places before dungeons.
-     */
     static DungeonFinder create(FeatureFinder features, StructureReplay structures, TerrainSampler terrain, LevelHeightAccessor height) {
         List<FeatureFinder.Entry> entries = new ArrayList<>();
         for (Identifier id : PLACED) {
@@ -68,7 +60,6 @@ public final class DungeonFinder {
         return new DungeonFinder(features, structures, terrain, height, List.copyOf(entries));
     }
 
-    /** Chunks are read from and written to {@code store} from now on; null turns the disk cache off. */
     void useStore(DungeonStore store) {
         this.store = store;
     }
@@ -81,7 +72,6 @@ public final class DungeonFinder {
         return IDS.contains(id);
     }
 
-    /** Confirmed dungeons whose spawner lies in this chunk: all of them for {@link #ANY}, else only that mob. */
     public List<FeatureFinder.FeatureHit> inChunk(Identifier id, int chunkX, int chunkZ) {
         if (!isDungeon(id)) return List.of();
         List<FeatureFinder.FeatureHit> all = all(chunkX, chunkZ);
@@ -130,7 +120,6 @@ public final class DungeonFinder {
         long decorationSeed = random.setDecorationSeed(features.seed(), chunkX << 4, chunkZ << 4);
         Overlay blocks = new Overlay();
         List<FeatureFinder.FeatureHit> hits = new ArrayList<>();
-        // Structures of a step place before its features, so the dungeons' own step is included. This reseeds random.
         if (structures != null) structures.placeAround(blocks, random, chunkX, chunkZ, entries.get(entries.size() - 1).step());
         for (FeatureFinder.Entry entry : entries) {
             random.setFeatureSeed(decorationSeed, entry.index(), entry.step());
@@ -140,7 +129,6 @@ public final class DungeonFinder {
                         DungeonRoom.place(blocks, random, pos.getX(), pos.getY(), pos.getZ()).ifPresent(mob ->
                                 entryHits.add(new FeatureFinder.FeatureHit(mob.gridId(), pos.getX(), pos.getY(), pos.getZ()))));
             } catch (UnsupportedOperationException e) {
-                // The proxy level cannot answer this feature's placement; drop its hits but keep the other feature's.
                 continue;
             }
             hits.addAll(entryHits);
@@ -148,11 +136,6 @@ public final class DungeonFinder {
         return finalHits(hits, blocks);
     }
 
-    /**
-     * Hits as the finished chunk shows them, in placement order. A later room's walls can turn an earlier spawner
-     * into air, and that dungeon is gone in the game too. A later room centered on an existing spawner cannot replace
-     * the block, but vanilla still sets the mob on that spawner's block entity, so the last hit per position wins.
-     */
     static List<FeatureFinder.FeatureHit> finalHits(List<FeatureFinder.FeatureHit> hits, DungeonRoom.Blocks blocks) {
         Map<Long, FeatureFinder.FeatureHit> byPos = new LinkedHashMap<>();
         for (FeatureFinder.FeatureHit hit : hits) {
@@ -165,7 +148,6 @@ public final class DungeonFinder {
                 .toList();
     }
 
-    /** Terrain reads with this chunk's dungeon writes layered on top. Outside the build height is void air. */
     private final class Overlay implements DungeonRoom.Blocks {
         private final Map<Long, BlockState> writes = new HashMap<>();
         private final TerrainSampler.Reader reader = terrain.reader();

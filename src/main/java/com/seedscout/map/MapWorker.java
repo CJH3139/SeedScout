@@ -50,10 +50,6 @@ public final class MapWorker {
         EXECUTOR.execute(new Job(priority, SEQUENCE.incrementAndGet(), task, false));
     }
 
-    /**
-     * Runs before every queued job, and still runs, on the thread calling {@link #shutdown}, if it has not started by
-     * then. For short jobs that must not be lost, like writing caches to disk.
-     */
     public static void submitEssential(Runnable task) {
         Job job = new Job(-Double.MAX_VALUE, SEQUENCE.incrementAndGet(), task, true);
         try {

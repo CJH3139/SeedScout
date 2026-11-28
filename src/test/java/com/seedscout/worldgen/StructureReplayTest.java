@@ -43,7 +43,6 @@ class StructureReplayTest {
         return replay;
     }
 
-    /** Solid stone everywhere, recording every write, so the result is only what the structure pieces place. */
     private static final class Recorder implements DungeonRoom.Blocks {
         final Map<Long, BlockState> writes = new HashMap<>();
 
@@ -78,7 +77,6 @@ class StructureReplayTest {
 
     @Test
     void replayDoesNotDependOnEarlierReplays() {
-        // Chunks around the mineshaft that the recorded dungeon at -503 -25 143 depends on.
         List<int[]> chunks = new ArrayList<>();
         for (int cx = -40; cx <= -24; cx++) {
             for (int cz = 0; cz <= 16; cz++) chunks.add(new int[]{cx, cz});

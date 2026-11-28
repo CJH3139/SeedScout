@@ -71,7 +71,6 @@ class SeedScoutConfigTest {
         Path file = dir.resolve("seedscout.json");
         Files.writeString(file, "{ \"lastRadius\": 3000 }");
         assertEquals(150, SeedScoutConfig.load(file).lastDungeonRadius);
-        // 250, 500 and 1000 were the radii before measuring; old configs fall back to the default.
         for (int bad : new int[] {0, -5, 300, 5000, 250, 500, 1000}) {
             Files.writeString(file, "{ \"lastDungeonRadius\": " + bad + " }");
             assertEquals(150, SeedScoutConfig.load(file).lastDungeonRadius, "radius " + bad);

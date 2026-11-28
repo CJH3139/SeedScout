@@ -6,7 +6,7 @@ license="Apache-2.0"
 modId="seedscout"
 version="${version}"
 displayName="SeedScout"
-authors="roych"
+authors="CJH1126"
 description='''Chunkbase-style seed map, structure search and waypoints inside the client.'''
 
 [[dependencies.seedscout]]

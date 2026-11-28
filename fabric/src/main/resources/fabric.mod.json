@@ -4,17 +4,22 @@
   "version": "${version}",
   "name": "SeedScout",
   "description": "Chunkbase-style seed map, structure search and waypoints inside the client.",
-  "authors": ["roych"],
+  "authors": ["CJH1126"],
   "license": "Apache-2.0",
+  "icon": "assets/seedscout/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["com.seedscout.fabric.SeedScoutFabric"],
-    "modmenu": ["com.seedscout.fabric.SeedScoutModMenu"]
+    "modmenu": ["com.seedscout.fabric.SeedScoutModMenu"],
+    "oneconfig:config": ["com.seedscout.fabric.oneconfig.SeedScoutOneConfigEntrypoint"]
   },
   "depends": {
     "fabricloader": ">=0.19.5",
     "fabric-api": "*",
     "minecraft": "${minecraft_dependency}",
     "java": ">=25"
+  },
+  "suggests": {
+    "oneconfig": "*"
   }
 }

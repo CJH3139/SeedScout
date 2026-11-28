@@ -22,6 +22,11 @@ subprojects { p ->
     repositories {
         mavenCentral()
         maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases/' }
+        maven {
+            name = 'Polyfrost'
+            url = 'https://repo.polyfrost.org/releases'
+            content { includeGroup 'org.polyfrost.oneconfig' }
+        }
     }
 
     sourceSets {
@@ -72,6 +77,8 @@ subprojects { p ->
             implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
             implementation "net.fabricmc.fabric-api:fabric-api:${p.fabric_version}"
             compileOnly("com.terraformersmc:modmenu:${p.modmenu_version}") { transitive = false }
+            compileOnly("org.polyfrost.oneconfig:config-impl:${rootProject.oneconfig_version}") { transitive = false }
+            compileOnly("org.polyfrost.oneconfig:config:${rootProject.oneconfig_version}") { transitive = false }
 
             testImplementation "net.fabricmc:fabric-loader-junit:${rootProject.loader_version}"
             testImplementation platform("org.junit:junit-bom:5.11.4")
@@ -79,7 +86,6 @@ subprojects { p ->
             testRuntimeOnly "org.junit.platform:junit-platform-launcher"
         }
 
-        // Dev-only dungeon audit: `./gradlew :26.3:fabric:runClient -Dseedscout.audit=cx,cz,radius` reaches the game JVM.
         if (System.getProperty("seedscout.audit") != null) {
             loom {
                 runs {

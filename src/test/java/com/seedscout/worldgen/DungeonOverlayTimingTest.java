@@ -18,11 +18,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-/**
- * Opt-in: {@code -Dseedscout.timing=true}. Times one screen of the dungeon overlay on seed 1 around 0,0 as the map runs
- * it: the map area of a 1920x1080 window at GUI scale 2 (770x520 GUI pixels), the map's worker count and a fresh world
- * per run, from the first query until every region is in. Run per scale and per costly region size.
- */
 @EnabledIfSystemProperty(named = "seedscout.timing", matches = ".*")
 class DungeonOverlayTimingTest {
     private static final int VIEW_WIDTH = 770;

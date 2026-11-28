@@ -13,7 +13,6 @@ import net.minecraft.resources.Identifier;
 
 public final class StructureGrid {
     public static final int CELL = 22;
-    // Inventory slot bevel: dark top-left, light bottom-right. Off slots use a darker set.
     private static final int ON = 0xFF8B8B8B;
     private static final int ON_SHADOW = 0xFF373737;
     private static final int ON_LIGHT = 0xFFFFFFFF;
@@ -107,7 +106,6 @@ public final class StructureGrid {
         return true;
     }
 
-    /** All turns on everything but dungeons, which build terrain and stay opt-in one by one; None clears them too. */
     public void setAll(boolean on) {
         if (on) {
             for (Identifier id : ids) {

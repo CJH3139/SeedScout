@@ -108,7 +108,6 @@ public final class SeedWorld {
         static final HolderLookup.Provider INSTANCE = createVanillaWrapperLookup();
     }
 
-    // Everything under worldgen/ except the presets, which pull in dimension types SeedScout does not load.
     private static final Set<String> SKIPPED_WORLDGEN = Set.of("worldgen/world_preset", "worldgen/flat_level_generator_preset");
     private static final List<RegistryDataLoader.RegistryData<?>> WORLDGEN_ENTRIES = Compat.worldRegistries().stream()
             .filter(data -> {
@@ -238,7 +237,6 @@ public final class SeedWorld {
                 : null;
     }
 
-    /** The finder {@code setup} builds, or null if it throws: a failure there only removes dungeons, not the whole map. */
     static DungeonFinder dungeonsOrNull(Supplier<DungeonFinder> setup) {
         try {
             return setup.get();
@@ -281,15 +279,10 @@ public final class SeedWorld {
         return features != null && features.supports(id);
     }
 
-    /**
-     * Keeps confirmed dungeons in {@code store} across sessions; it must be for this seed, dimension and profile.
-     * Null turns it off. No effect where dungeons are not found.
-     */
     public void useDungeonStore(DungeonStore store) {
         if (dungeons != null) dungeons.useStore(store);
     }
 
-    /** Writes dungeons found since the last flush to the disk cache, if there is one. */
     public void flushDungeons() {
         DungeonStore store = dungeons == null ? null : dungeons.store();
         if (store != null) store.flush();
@@ -306,11 +299,6 @@ public final class SeedWorld {
         return findFeatures(featureId, centerX, centerZ, radiusBlocks, maxResults, () -> false, (scanned, total) -> {});
     }
 
-    /**
-     * Like {@link #findFeatures(Identifier, int, int, int, int)}. Dungeon searches build terrain per chunk, so they
-     * scan on several threads, return exactly the nearest {@code maxResults} in the scanned square, report progress
-     * and stop scheduling chunks soon after {@code cancelled} turns true. Other features ignore both callbacks.
-     */
     public List<FeatureFinder.FeatureHit> findFeatures(Identifier featureId, int centerX, int centerZ, int radiusBlocks, int maxResults,
                                                        BooleanSupplier cancelled, RingSearch.Progress progress) {
         if (!isFeature(featureId)) return List.of();
@@ -586,7 +574,6 @@ public final class SeedWorld {
         }
         return new BlockPos(blockX, lowest, blockZ);
     }
-
 
     public int surfaceHeight(int x, int z) {
         return chunkGenerator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState);

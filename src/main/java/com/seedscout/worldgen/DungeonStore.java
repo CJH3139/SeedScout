@@ -15,13 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Confirmed dungeons per chunk on disk, one file per 32x32 chunk region, so a chunk is only checked against terrain
- * once per seed and profile. Chunks with no dungeon are stored too. Best effort like the tile store: unreadable files
- * are dropped and failed writes are ignored. Thread-safe.
- */
 public final class DungeonStore {
-    /** Bump when anything that changes which dungeons are found changes, so old answers are not reused. */
     public static final int FORMAT = 1;
     private static final int MAGIC = 0x53534447;
     private static final int REGION_SHIFT = 5;
@@ -46,7 +40,6 @@ public final class DungeonStore {
         boolean dirty;
     }
 
-    /** This chunk's dungeons if they were stored, mob ids as hit ids. */
     Optional<List<FeatureFinder.FeatureHit>> get(int chunkX, int chunkZ) {
         Region region = region(chunkX, chunkZ);
         synchronized (region) {
@@ -62,7 +55,6 @@ public final class DungeonStore {
         }
     }
 
-    /** Writes every region with new chunks. Safe to call from any thread at any time. */
     public void flush() {
         List<Map.Entry<Long, Region>> dirty = new ArrayList<>();
         synchronized (regions) {
@@ -71,7 +63,6 @@ public final class DungeonStore {
         for (Map.Entry<Long, Region> entry : dirty) save(entry.getKey(), entry.getValue());
     }
 
-    /** Writes under the region's lock, so two writers of one region cannot land out of order. */
     private void save(long key, Region region) {
         synchronized (region) {
             if (!region.dirty) return;
@@ -89,7 +80,6 @@ public final class DungeonStore {
             if (region == null) {
                 region = new Region();
                 regions.put(key, region);
-                // Loaded inside the lock, so no other thread sees the region half filled. Region files are small.
                 read(key, chunkX, chunkZ, region);
                 var it = regions.entrySet().iterator();
                 while (regions.size() > MAX_REGIONS && it.hasNext()) {
@@ -173,7 +163,6 @@ public final class DungeonStore {
             try {
                 Files.deleteIfExists(path);
             } catch (IOException ignored) {
-                // nothing else to do with an unreadable cache file
             }
             return;
         }
@@ -188,7 +177,6 @@ public final class DungeonStore {
             Files.write(tmp, bytes);
             Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ignored) {
-            // the disk cache is best effort; the dungeons are still known in memory
         }
     }
 }

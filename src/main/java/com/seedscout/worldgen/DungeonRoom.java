@@ -8,10 +8,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Mirrors vanilla {@code MonsterRoomFeature.place} call for call, so the random stream and the
- * written blocks match the game exactly.
- */
 public final class DungeonRoom {
     private static final Block CHEST = net.minecraft.world.level.block.Blocks.CHEST;
     private static final Block SPAWNER = net.minecraft.world.level.block.Blocks.SPAWNER;
@@ -19,10 +15,6 @@ public final class DungeonRoom {
     private static final BlockState COBBLESTONE = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
     private static final BlockState MOSSY_COBBLESTONE = net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE.defaultBlockState();
 
-    /**
-     * Block access for {@link #place}. {@code get} must return a non-solid state (void air) below
-     * {@code minY()}, and {@code set} must persist writes, since the chest and spawner checks read them back.
-     */
     public interface Blocks {
         BlockState get(int x, int y, int z);
 
@@ -105,7 +97,6 @@ public final class DungeonRoom {
         }
 
         safeSet(blocks, x, y, z, SPAWNER.defaultBlockState());
-        // Vanilla returns true for an unreplaceable origin but places no spawner, so no dungeon exists.
         if (!blocks.get(x, y, z).is(SPAWNER)) return Optional.empty();
         return Optional.of(DungeonMob.fromRoll(random.nextInt(4)));
     }
@@ -116,7 +107,6 @@ public final class DungeonRoom {
         }
     }
 
-    // StructurePiece.reorient applied to a default chest.
     private static BlockState reorientChest(Blocks blocks, int x, int y, int z) {
         BlockState chest = CHEST.defaultBlockState();
         Direction solidNeighbor = null;

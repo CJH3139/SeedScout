@@ -32,10 +32,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
-/**
- * Dev-only accuracy check: generates real chunks on a running server and compares their dungeon spawners with
- * {@link DungeonFinder}. Must run on the server thread.
- */
 public final class DungeonAudit {
     private static final Map<Identifier, Identifier> DUNGEON_MOBS = Map.of(
             Identifier.withDefaultNamespace("zombie"), DungeonMob.ZOMBIE.gridId(),
@@ -44,18 +40,10 @@ public final class DungeonAudit {
 
     private DungeonAudit() {}
 
-    /**
-     * Totals over the compared chunks. {@code lines} holds one line per miss, false positive and mob mismatch, then
-     * one per match, then notes.
-     */
     public record Report(int real, int found, int falsePositives, int mobMismatches, List<String> lines) {}
 
     private record Spawner(int x, int y, int z, Identifier mob) {}
 
-    /**
-     * Compares chunks within {@code radiusChunks} of the center. Chunks one ring further out are generated too, so a
-     * compared chunk's neighbors have decorated before it is read.
-     */
     public static Report run(MinecraftServer server, int centerChunkX, int centerChunkZ, int radiusChunks) {
         ServerLevel level = server.overworld();
         int load = radiusChunks + 1;
@@ -190,7 +178,6 @@ public final class DungeonAudit {
         return new Report(real.size(), predicted.size(), falsePositives, mismatches, List.copyOf(lines));
     }
 
-    // What else touches the room's largest possible box: structure pieces and fluids, the usual reasons a replay differs.
     private static String context(Level level, int x, int y, int z) {
         if (!(level instanceof ServerLevel server)) return "";
         BoundingBox room = new BoundingBox(x - 4, y - 1, z - 4, x + 4, y + 4, z + 4);
@@ -221,7 +208,6 @@ public final class DungeonAudit {
         return x + " " + y + " " + z + " (chunk " + (x >> 4) + "," + (z >> 4) + " local " + (x & 15) + "," + (z & 15) + ")";
     }
 
-    // The closest predicted spawner in the same chunk, to tell a positional offset from a missing room.
     private static String nearby(List<FeatureFinder.FeatureHit> predicted, int x, int y, int z) {
         FeatureFinder.FeatureHit best = null;
         int bestDistance = Integer.MAX_VALUE;

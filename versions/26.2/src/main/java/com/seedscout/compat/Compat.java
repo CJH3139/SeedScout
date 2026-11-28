@@ -63,7 +63,6 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
-/** Minecraft 26.2 implementations of the calls that differ between supported versions. */
 public final class Compat {
     public static final RenderPipeline SEE_THROUGH = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("seedscout", "pipeline/beam"))
@@ -155,7 +154,6 @@ public final class Compat {
         return chunk;
     }
 
-    /** A proto chunk that can drop its noise sampler once terrain is done; cached chunks would otherwise keep it. */
     private static final class TerrainChunk extends ProtoChunk {
         TerrainChunk(ChunkPos pos, LevelHeightAccessor height, PalettedContainerFactory containers) {
             super(pos, UpgradeData.EMPTY, height, containers, null);
@@ -166,7 +164,6 @@ public final class Compat {
         }
     }
 
-    // NoiseBasedChunkGenerator.applyCarvers, reading carver biomes from the biome source instead of a WorldGenRegion.
     private static void applyCarvers(NoiseBasedChunkGenerator generator, RegistryAccess registries, long seed, RandomState randomState,
                                      BiomeManager biomeManager, ProtoChunk chunk) {
         BiomeSource source = generator.getBiomeSource();
@@ -200,7 +197,6 @@ public final class Compat {
         }
     }
 
-    // What a WorldGenRegion around this chunk reads: the chunk's own biomes inside it, its neighbors' (unblended) biomes outside.
     private static BiomeManager.NoiseBiomeSource regionBiomes(ProtoChunk chunk, BiomeSource source, Climate.Sampler sampler) {
         ChunkPos pos = chunk.getPos();
         int minQuartY = QuartPos.fromBlock(chunk.getMinY());
@@ -215,12 +211,10 @@ public final class Compat {
         throw new IllegalArgumentException("Terrain needs a RegistryAccess, got " + lookup.getClass().getName());
     }
 
-    /** Fuzzed block biomes straight from the biome source, as a level without chunks would give them. */
     public static BiomeManager biomeManager(BiomeSource source, RandomState randomState, long seed) {
         return new BiomeManager((quartX, quartY, quartZ) -> source.getNoiseBiome(quartX, quartY, quartZ, randomState.sampler()), BiomeManager.obfuscateSeed(seed));
     }
 
-    /** A structure start as {@code ChunkGenerator.tryGenerateStructure} makes it, with no template manager. */
     public static StructureStart generateStructure(Holder<Structure> structure, ResourceKey<Level> dimension, RegistryAccess registries,
                                                    ChunkGenerator generator, BiomeSource biomeSource, RandomState randomState,
                                                    long seed, ChunkPos pos, LevelHeightAccessor height) {

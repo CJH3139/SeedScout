@@ -127,7 +127,6 @@ class DungeonRoomTest {
         EntityType<?>[] spawned = new EntityType<?>[1];
         RandomSource vanillaRandom = RandomSource.create(seed);
         boolean carved = Compat.placeMonsterRoom(vanillaLevel(theirs, spawned), vanillaRandom, new BlockPos(x, y, z));
-        // Vanilla still returns true when the spawner could not be placed; only a spawned mob counts as a dungeon.
         boolean placed = carved && spawned[0] != null;
 
         assertEquals(placed, mob.isPresent(), "seed " + seed);
@@ -199,7 +198,6 @@ class DungeonRoomTest {
         return grid;
     }
 
-    // Holes at dx/dz = +-3 and +-4 so they sit on the wall ring for every rolled room size.
     private static Grid withHoles(Grid grid, int count) {
         int[][] spots = {{3, -1}, {3, 1}, {-3, -1}, {-3, 1}, {-1, 3}, {1, 3}, {-1, -3}, {1, -3}};
         for (int i = 0; i < count; i++) {
@@ -213,7 +211,6 @@ class DungeonRoomTest {
         return grid;
     }
 
-    // A carved room of random size with random two-tall tunnels, stray pockets and the odd bedrock block.
     private static Grid caves(long seed) {
         RandomSource noise = RandomSource.create(seed * 31 + 7);
         Grid grid = new Grid(-64);

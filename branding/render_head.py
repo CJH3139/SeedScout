@@ -8,10 +8,8 @@ SCALE = 4
 OUT = 512
 W = OUT * SCALE
 
-# face regions in the 64x64 skin: (x, y) top-left of the 8x8 tile
 BASE = {"top": (8, 0), "front": (8, 8), "left": (16, 8), "right": (0, 8)}
 HAT = {"top": (40, 0), "front": (40, 8), "left": (48, 8), "right": (32, 8)}
-
 
 def tile(region, shade):
     x, y = region
@@ -23,7 +21,6 @@ def tile(region, shade):
         b = b.point(lambda v: int(v * shade))
         t = Image.merge("RGBA", (r, g, b, a))
     return t
-
 
 def place(canvas, tex, p0, u, v):
     """Draw tex (8x8) so that texture (0,0)->p0, (8,0)->p0+u, (0,8)->p0+v."""
@@ -37,7 +34,6 @@ def place(canvas, tex, p0, u, v):
     layer = tex.transform((W, W), Image.AFFINE, (a, b, c, d, e, f), resample=Image.NEAREST)
     canvas.alpha_composite(layer)
 
-
 def cube(canvas, faces, edge, cx, top, shades):
     ex = 0.866 * edge
     ey = 0.5 * edge
@@ -45,13 +41,9 @@ def cube(canvas, faces, edge, cx, top, shades):
     B = (cx + ex, top + ey)
     C = (cx, top + edge)
     D = (cx - ex, top + ey)
-    # top: (0,0)->A (8,0)->B (0,8)->D
     place(canvas, tile(faces["top"], shades["top"]), A, (B[0] - A[0], B[1] - A[1]), (D[0] - A[0], D[1] - A[1]))
-    # front (viewer's left face): (0,0)->D (8,0)->C (0,8)->down edge
     place(canvas, tile(faces["front"], shades["front"]), D, (C[0] - D[0], C[1] - D[1]), (0, edge))
-    # character's left side (viewer's right face): (0,0)->C (8,0)->B
     place(canvas, tile(faces["left"], shades["left"]), C, (B[0] - C[0], B[1] - C[1]), (0, edge))
-
 
 def render(edge_px, with_shadow=True):
     canvas = Image.new("RGBA", (W, W), (0, 0, 0, 0))
@@ -77,7 +69,6 @@ def render(edge_px, with_shadow=True):
     bg.alpha_composite(head)
     return bg
 
-
 def circle(img):
     mask = Image.new("L", (OUT * 4, OUT * 4), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, OUT * 4 - 1, OUT * 4 - 1), fill=255)
@@ -85,7 +76,6 @@ def circle(img):
     out = Image.new("RGBA", (OUT, OUT), (0, 0, 0, 0))
     out.paste(img, (0, 0), mask)
     return out
-
 
 edge_px = int(sys.argv[1]) if len(sys.argv) > 1 else 150
 square = render(edge_px)

@@ -131,7 +131,6 @@ class DungeonFinderTest {
 
     @Test
     void parallelQueriesAgree() throws Exception {
-        // A fresh world, so the threads race on cold terrain and dungeon caches.
         SeedWorld fresh = SeedWorld.create(1L);
         ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
@@ -176,10 +175,6 @@ class DungeonFinderTest {
         assertEquals(List.of(last), DungeonFinder.finalHits(List.of(first, erased, last), blocks));
     }
 
-    /**
-     * Spawners from a real 26.3 world of seed 1 (DungeonAudit, radius 32 around 0,0), all matched in every audit run
-     * and with the room clear of chunk edges, where real results depend on chunk scheduling.
-     */
     private static final List<FeatureFinder.FeatureHit> recordedDungeonsSeed1 = List.of(
             new FeatureFinder.FeatureHit(DungeonMob.SKELETON.gridId(), -198, -31, -389),
             new FeatureFinder.FeatureHit(DungeonMob.SPIDER.gridId(), -200, -25, 262),
@@ -192,7 +187,6 @@ class DungeonFinderTest {
             new FeatureFinder.FeatureHit(DungeonMob.SPIDER.gridId(), 315, -7, 11),
             new FeatureFinder.FeatureHit(DungeonMob.ZOMBIE.gridId(), 409, -44, -265));
 
-    /** Real dungeons of the same audit that SeedScout missed until it replayed mineshaft pieces. */
     private static final List<FeatureFinder.FeatureHit> recordedMineshaftDungeonsSeed1 = List.of(
             new FeatureFinder.FeatureHit(DungeonMob.SPIDER.gridId(), -503, -25, 143),
             new FeatureFinder.FeatureHit(DungeonMob.SKELETON.gridId(), -483, -19, 431),
@@ -211,8 +205,6 @@ class DungeonFinderTest {
 
     @Test
     void resultsDoNotDependOnQueryOrder() {
-        // Chunks around the recorded mineshaft dungeon at -503 -25 143 (chunk -32,8), so mineshaft pieces are replayed
-        // into several chunks and as neighbors of each other.
         List<long[]> chunks = new ArrayList<>();
         for (int cx = -34; cx <= -30; cx++) {
             for (int cz = 6; cz <= 10; cz++) chunks.add(new long[]{cx, cz});

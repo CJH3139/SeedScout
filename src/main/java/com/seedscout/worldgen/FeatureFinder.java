@@ -64,7 +64,6 @@ public final class FeatureFinder {
         }
     }
 
-    /** The placed feature with its decoration step and feature index, or null if it is not generated here. */
     Entry resolve(Identifier id) {
         Optional<Holder.Reference<PlacedFeature>> holder = registry.get(ResourceKey.create(Registries.PLACED_FEATURE, id));
         if (holder.isEmpty()) return null;
@@ -106,11 +105,6 @@ public final class FeatureFinder {
         return hits;
     }
 
-    /**
-     * Runs the placement modifiers of {@code entry} for one chunk on an already seeded {@code random}, calling
-     * {@code leaf} at each final position as soon as it is produced, like vanilla's lazy placement. Throws
-     * {@link UnsupportedOperationException} if a modifier asks the level for something it cannot answer.
-     */
     void walk(Entry entry, RandomSource random, int chunkX, int chunkZ, Consumer<BlockPos> leaf) {
         BlockPos origin = new BlockPos(chunkX << 4, heightAccessor.getMinY(), chunkZ << 4);
         PlacementContext context = new PlacementContext(level, generator, Optional.of(entry.feature()));

@@ -7,6 +7,8 @@ import com.seedscout.gui.SeedScoutScreen;
 import com.seedscout.map.MapWorker;
 import com.seedscout.waypoint.WaypointState;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -24,6 +26,7 @@ public final class SeedScoutClient {
     private static SeedScoutConfig config;
     private static Path configPath;
     private static Path gameDir;
+    private static final List<Runnable> configListeners = new CopyOnWriteArrayList<>();
 
     private SeedScoutClient() {}
 
@@ -33,6 +36,12 @@ public final class SeedScoutClient {
 
     public static void saveConfig() {
         config.save(configPath);
+        configListeners.forEach(Runnable::run);
+    }
+
+    public static void addConfigListener(Runnable listener) {
+        configListeners.add(listener);
+        if (config != null) listener.run();
     }
 
     public static Path gameDir() {
@@ -48,6 +57,7 @@ public final class SeedScoutClient {
         gameDir = gameDirectory;
         configPath = configDirectory.resolve("seedscout.json");
         config = SeedScoutConfig.load(configPath);
+        configListeners.forEach(Runnable::run);
         LOGGER.info("SeedScout loaded");
     }
 
@@ -72,7 +82,6 @@ public final class SeedScoutClient {
 
     public static void stopping() {
         SeedScoutScreen.flushDungeonsNow();
-        // Runs flushes of closed sessions that had not started yet on this thread.
         MapWorker.shutdown();
     }
 }

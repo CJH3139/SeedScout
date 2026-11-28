@@ -13,10 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Opt-in: {@code -Dseedscout.timing=true}. Times a 1000 block spider search on seed 1 around 0,0 as the search button
- * runs it (20 results, all search threads), cold and then again from the disk cache.
- */
 @EnabledIfSystemProperty(named = "seedscout.timing", matches = ".*")
 class DungeonSearchTimingTest {
     @BeforeAll

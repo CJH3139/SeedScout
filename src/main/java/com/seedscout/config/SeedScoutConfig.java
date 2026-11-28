@@ -17,10 +17,6 @@ import java.util.Optional;
 
 public final class SeedScoutConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    /**
-     * Dungeon search radii in blocks, set from measurements: a cold spider search of the largest took 3.4 s on 26.3 and
-     * about 8 s on 26.1 and 26.2 (15 threads, 8 core CPU). Searches of found chunks come from the disk cache.
-     */
     public static final List<Integer> DUNGEON_RADII = List.of(100, 150, 200);
     public static final int DEFAULT_DUNGEON_RADIUS = 150;
 
@@ -34,7 +30,6 @@ public final class SeedScoutConfig {
     public boolean showGrid = false;
     public boolean showFacing = true;
     public int biomeY = 64;
-    /** GUI scale for the map screen; 0 follows the game's GUI scale. */
     public int guiScale = 0;
 
     public static SeedScoutConfig defaults() {

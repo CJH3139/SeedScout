@@ -67,11 +67,6 @@ public class SeedScoutScreen extends Screen {
     private static final int FACING_LINE = 0x90FFFFFF;
     private static final long FLASH_MILLIS = 2500;
     private static final double FEATURE_MAX_SCALE = 4.0;
-    /**
-     * Dungeon queries generate terrain per chunk, so they only run when zoomed in this far. One 770x520 map at 0.5 is
-     * about 770 chunks: 4.8 s on 26.3 and 8.6 s on 26.1.2 with 15 workers, against 15.6 s and 27.8 s at 1.0
-     * (DungeonOverlayTimingTest).
-     */
     private static final double DUNGEON_MAX_SCALE = 0.5;
     private static final List<Integer> DUNGEON_RADII = SeedScoutConfig.DUNGEON_RADII;
 
@@ -88,13 +83,9 @@ public class SeedScoutScreen extends Screen {
     private static List<SearchResult> lastResults = List.of();
     private static boolean biomeMode;
     private static boolean searching;
-    /** Set to stop the running search; each search gets its own, so a stopped one can never clear a newer one. */
     private static AtomicBoolean searchCancel = new AtomicBoolean();
-    /** Whether the running search builds terrain; only those stop when the map closes, others land in lastResults. */
     private static boolean searchingDungeons;
-    /** The last search was stopped by Cancel or by closing the map, so the empty list says so instead of No results. */
     private static boolean searchCancelled;
-    /** Chunks scanned (high 32 bits) and chunks in the square (low 32 bits) of the running search; per search too. */
     private static AtomicLong searchProgress = new AtomicLong();
     private int shownProgress = -1;
     private static Long lastAppliedSeed;
@@ -452,7 +443,6 @@ public class SeedScoutScreen extends Screen {
         return Component.translatable(searching ? "seedscout.screen.cancel" : "seedscout.screen.search");
     }
 
-    /** Stops the running search, if any: it schedules no more chunks and its results are dropped. */
     private static void stopSearch() {
         searchCancel.set(true);
         searching = false;
@@ -465,7 +455,6 @@ public class SeedScoutScreen extends Screen {
         refreshList();
     }
 
-    /** Dungeon searches report chunks scanned; the share of the whole square is an upper bound, they often stop early. */
     private void showSearchProgress() {
         if (!searching || resultsList == null) return;
         long progress = searchProgress.get();
@@ -511,7 +500,6 @@ public class SeedScoutScreen extends Screen {
         return !biomeMode && DungeonFinder.IDS.contains(lastStructure);
     }
 
-    /** Dungeon searches are expensive, so they get their own smaller radii; the control is swapped when the target changes. */
     private void updateRadiusControl() {
         boolean dungeon = dungeonTarget();
         if (radiusControl != null && dungeon == radiusDungeon) return;
@@ -708,28 +696,23 @@ public class SeedScoutScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
-        // A dungeon search nobody can see would keep generating terrain, so closing the map stops it. Other searches
-        // are cheap per chunk and keep running, so their results wait in lastResults for the next open.
         if (searching && searchingDungeons) {
             stopSearch();
             searchCancelled = true;
         }
         if (session != null) {
-            // Overlay dungeon regions nobody can see stop, and what they found so far reaches the disk cache.
             session.features().dropWanted();
             session.flushDungeons();
         }
         restoreGuiScale(minecraft);
     }
 
-    /** Puts the window back on the game's own GUI scale after the map screen overrode it. */
     private static void restoreGuiScale(Minecraft client) {
         Window window = client.getWindow();
         int scale = window.calculateScale(client.options.guiScale().get(), client.isEnforceUnicode());
         if (window.getGuiScale() != scale) window.setGuiScale(scale);
     }
 
-    /** Writes the open session's dungeons to the disk cache on this thread; for when the game quits. */
     public static void flushDungeonsNow() {
         MapSession current = session;
         if (current == null) return;
@@ -1093,7 +1076,6 @@ public class SeedScoutScreen extends Screen {
                 session.enabledStructures());
         List<MapMarker> markers = new ArrayList<>(hits.size());
         for (RegionHit hit : hits) markers.add(MapMarker.of(hit));
-        // Always queried, an empty set included, so dungeon regions left running stop once nothing wants them.
         Set<Identifier> features = Set.of();
         if (viewport.scale <= FEATURE_MAX_SCALE) {
             features = session.enabledFeatures();

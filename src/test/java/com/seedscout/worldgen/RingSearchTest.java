@@ -36,7 +36,6 @@ class RingSearchTest {
         assertEquals(2, RingSearch.ringOf(9));
     }
 
-    /** Sparse random hits in every chunk; seeded per chunk so every query of a chunk agrees. */
     private static List<FeatureFinder.FeatureHit> sparse(int chunkX, int chunkZ, AtomicInteger calls) {
         calls.incrementAndGet();
         Random random = new Random(chunkX * 341873128712L + chunkZ * 132897987541L);
@@ -105,7 +104,6 @@ class RingSearchTest {
 
     @Test
     void progressFailureOnAHelperPropagatesInsteadOfHanging() {
-        // Only helpers throw, so the caller must learn of it from the helper's claim being given up.
         assertTimeoutPreemptively(Duration.ofSeconds(20), () -> assertThrows(IllegalStateException.class, () ->
                 RingSearch.find((x, z) -> {
                     sleep(2);

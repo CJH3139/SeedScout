@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 class TerrainSamplerTest {
-    // Hash of every block state in chunk (0, 0) for seed 1; a worldgen data change requires updating it.
     private static final int CHUNK_0_0_HASH = 0xd028a89b;
 
     private static SeedWorld world;

@@ -17,7 +17,6 @@ public final class SegmentedControl {
         }
     }
 
-    // Vanilla button sprites: the selected segment looks pressed in, the rest are normal stone buttons.
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
     private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
     private static final Identifier BUTTON_PRESSED = Identifier.withDefaultNamespace("widget/button_disabled");

@@ -55,10 +55,6 @@ public final class SeedScoutFabric implements ClientModInitializer {
         registerDungeonAudit();
     }
 
-    /**
-     * Dev runs only, with {@code -Dseedscout.audit=cx,cz,radius}: creates a fresh seed 1 world from the title screen,
-     * audits {@link DungeonAudit} against its real chunks once the integrated server starts, logs the report and quits.
-     */
     private static void registerDungeonAudit() {
         String spec = System.getProperty("seedscout.audit");
         if (spec == null || !FabricLoader.getInstance().isDevelopmentEnvironment()) return;

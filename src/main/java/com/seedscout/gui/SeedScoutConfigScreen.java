@@ -14,7 +14,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** Settings screen opened from Mod Menu on Fabric and the Mods list on NeoForge. */
 public final class SeedScoutConfigScreen extends Screen {
     private static final int BUTTON_W = 150;
 
