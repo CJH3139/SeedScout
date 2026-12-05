@@ -52,6 +52,10 @@ final class TerrainSampler {
         return height.getMinY();
     }
 
+    int maxY() {
+        return height.getMaxY();
+    }
+
     Reader reader() {
         return new Reader();
     }
@@ -76,7 +80,7 @@ final class TerrainSampler {
         return built.get();
     }
 
-    private ProtoChunk chunk(int chunkX, int chunkZ) {
+    ProtoChunk chunk(int chunkX, int chunkZ) {
         long key = ChunkPos.pack(chunkX, chunkZ);
         CompletableFuture<ProtoChunk> future;
         boolean owner = false;

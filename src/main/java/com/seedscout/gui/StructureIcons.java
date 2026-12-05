@@ -2,6 +2,7 @@ package com.seedscout.gui;
 
 import com.seedscout.SeedScoutClient;
 import com.seedscout.worldgen.DungeonFinder;
+import com.seedscout.worldgen.EndGatewayFinder;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,6 +67,9 @@ public final class StructureIcons {
         item(DungeonFinder.IDS.get(1), Items.ZOMBIE_SPAWN_EGG);
         item(DungeonFinder.IDS.get(2), Items.SKELETON_SPAWN_EGG);
         item(DungeonFinder.IDS.get(3), Items.SPIDER_SPAWN_EGG);
+        item(EndGatewayFinder.GATEWAY, Items.ENDER_PEARL);
+        item(EndGatewayFinder.EXIT, Items.END_STONE);
+        item(EndGatewayFinder.RETURN, Items.RECOVERY_COMPASS);
     }
 
     private StructureIcons() {}

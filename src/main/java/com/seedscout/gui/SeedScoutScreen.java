@@ -67,6 +67,7 @@ public class SeedScoutScreen extends Screen {
     private static final int FACING_LINE = 0x90FFFFFF;
     private static final long FLASH_MILLIS = 2500;
     private static final double FEATURE_MAX_SCALE = 4.0;
+    private static final int MAX_RESULT_BOXES = 200;
     private static final double DUNGEON_MAX_SCALE = 0.5;
     private static final List<Integer> DUNGEON_RADII = SeedScoutConfig.DUNGEON_RADII;
 
@@ -111,6 +112,7 @@ public class SeedScoutScreen extends Screen {
     private boolean hasMeasurement;
     private StructureGrid grid;
     private Button targetButton;
+    private Set<Identifier> targetBiomes = Set.of();
     private StructurePickerWidget picker;
     private EditBox pickerFilter;
     private Button searchButton;
@@ -260,12 +262,21 @@ public class SeedScoutScreen extends Screen {
 
         searchCaptionY = y;
         y += 10;
-        controls.add(new SegmentedControl(px, y, pw, SEG_H, List.of(
-                SegmentedControl.Segment.of(Component.translatable("seedscout.screen.mode_structure"), () -> !biomeMode, () -> setBiomeMode(false)),
-                SegmentedControl.Segment.of(Component.translatable("seedscout.screen.mode_biome"), () -> biomeMode, () -> setBiomeMode(true)))));
-        y += SEG_H + GAP;
+        targetBiomes = Set.copyOf(biomeIds);
+        List<Identifier> targetIds;
+        if (currentDimension == Dimension.OVERWORLD) {
+            controls.add(new SegmentedControl(px, y, pw, SEG_H, List.of(
+                    SegmentedControl.Segment.of(Component.translatable("seedscout.screen.mode_structure"), () -> !biomeMode, () -> setBiomeMode(false)),
+                    SegmentedControl.Segment.of(Component.translatable("seedscout.screen.mode_biome"), () -> biomeMode, () -> setBiomeMode(true)))));
+            y += SEG_H + GAP;
+            targetIds = null;
+        } else {
+            List<Identifier> combined = new ArrayList<>(structureIds);
+            combined.addAll(biomeIds);
+            targetIds = List.copyOf(combined);
+        }
 
-        targetButton = Button.builder(targetLabel(), b -> togglePicker(biomeMode ? biomeIds : structureIds))
+        targetButton = Button.builder(targetLabel(), b -> togglePicker(targetIds != null ? targetIds : biomeMode ? biomeIds : structureIds))
                 .bounds(px, y, pw, BTN_H).build();
         addRenderableWidget(targetButton);
         y += BTN_H + GAP;
@@ -487,6 +498,7 @@ public class SeedScoutScreen extends Screen {
     }
 
     private void selectTarget(Identifier id) {
+        biomeMode = targetBiomes.contains(id);
         if (biomeMode) {
             lastBiome = id;
         } else {
@@ -539,7 +551,7 @@ public class SeedScoutScreen extends Screen {
         pickerFilter = new EditBox(font, x, y, w, BTN_H, Component.translatable("seedscout.screen.filter"));
         pickerFilter.setHint(Component.translatable("seedscout.screen.filter"));
         pickerFilter.setMaxLength(32);
-        picker = new StructurePickerWidget(minecraft, x, y + BTN_H + GAP, w, h - BTN_H - GAP, ids, biomeMode, id -> {
+        picker = new StructurePickerWidget(minecraft, x, y + BTN_H + GAP, w, h - BTN_H - GAP, ids, targetBiomes::contains, id -> {
             selectTarget(id);
             closePicker();
         });
@@ -1112,9 +1124,26 @@ public class SeedScoutScreen extends Screen {
                 drawCountBadge(context, sx + (dots ? 3 : 6), sy - (dots ? 9 : 10), cluster.size());
             }
         }
+        List<SearchResult> visibleResults = new ArrayList<>();
+        List<int[]> visibleAt = new ArrayList<>();
         for (SearchResult hit : lastResults) {
             int sx = (int) Math.round(viewport.worldToScreenX(hit.x()));
             int sy = (int) Math.round(viewport.worldToScreenZ(hit.z()));
+            if (sx >= viewport.left - 12 && sx <= viewport.left + viewport.width + 12
+                    && sy >= viewport.top - 12 && sy <= viewport.top + viewport.height + 12) {
+                visibleResults.add(hit);
+                visibleAt.add(new int[]{sx, sy});
+            }
+        }
+        boolean crowded = visibleResults.size() > MAX_RESULT_BOXES;
+        for (int i = 0; i < visibleResults.size(); i++) {
+            SearchResult hit = visibleResults.get(i);
+            int sx = visibleAt.get(i)[0];
+            int sy = visibleAt.get(i)[1];
+            if (crowded) {
+                context.fill(sx - 2, sy - 2, sx + 2, sy + 2, 0xFFFFD700);
+                continue;
+            }
             int r = 11;
             context.fill(sx - r, sy - r, sx + r, sy - r + 2, 0xFFFFD700);
             context.fill(sx - r, sy + r - 2, sx + r, sy + r, 0xFFFFD700);

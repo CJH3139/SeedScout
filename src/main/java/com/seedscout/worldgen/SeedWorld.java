@@ -60,6 +60,7 @@ import net.minecraft.world.level.levelgen.structure.structures.ShipwreckStructur
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructure;
 import net.minecraft.world.level.levelgen.structure.structures.SwampHutStructure;
 import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionStructure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public final class SeedWorld {
     private static final int SAMPLE_QUART_Y = 64 >> 2;
@@ -94,6 +95,7 @@ public final class SeedWorld {
     private final FeatureFinder features;
     private final TerrainSampler terrain;
     private final DungeonFinder dungeons;
+    private final EndGatewayFinder gateways;
     private final java.util.concurrent.ConcurrentHashMap<Long, Boolean> terrainCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static SeedWorld create(long seed) {
@@ -143,7 +145,7 @@ public final class SeedWorld {
             throw new IllegalStateException("Level " + dimension.levelId() + " does not use noise generation");
         }
         return new SeedWorld(level.getSeed(), dimension, server.registryAccess(), generator,
-                chunks.randomState(), chunks.getGeneratorState(), profileOf(server));
+                chunks.randomState(), chunks.getGeneratorState(), Compat.templates(server), profileOf(server));
     }
 
     private static boolean changesWorldgen(Pack pack) {
@@ -186,11 +188,12 @@ public final class SeedWorld {
     }
 
     SeedWorld(long seed, Dimension dimension, HolderLookup.Provider lookup) {
-        this(seed, dimension, lookup, null, null, null, VANILLA_PROFILE);
+        this(seed, dimension, lookup, null, null, null, null, VANILLA_PROFILE);
     }
 
     private SeedWorld(long seed, Dimension dimension, HolderLookup.Provider lookup, NoiseBasedChunkGenerator generator,
-                      RandomState randomState, ChunkGeneratorStructureState calculator, String profile) {
+                      RandomState randomState, ChunkGeneratorStructureState calculator, StructureTemplateManager templates,
+                      String profile) {
         this.seed = seed;
         this.dimension = dimension;
         this.profile = profile;
@@ -224,7 +227,7 @@ public final class SeedWorld {
                 .toList();
         FeatureFinder finder;
         try {
-            finder = new FeatureFinder(seed, chunkGenerator, biomeSource, biomeLookup, heightAccessor, lookup);
+            finder = new FeatureFinder(seed, chunkGenerator, this.randomState, biomeSource, biomeLookup, heightAccessor, lookup);
         } catch (RuntimeException e) {
             finder = null;
         }
@@ -235,6 +238,15 @@ public final class SeedWorld {
                 ? dungeonsOrNull(() -> DungeonFinder.create(dungeonFeatures, StructureReplay.create(seed, dimension.levelKey(), lookup,
                         chunkGenerator, biomeSource, this.randomState, this.calculator, heightAccessor), terrain, heightAccessor))
                 : null;
+        this.gateways = dimension == Dimension.END ? endGateways(finder, templates, lookup) : null;
+    }
+
+    private EndGatewayFinder endGateways(FeatureFinder finder, StructureTemplateManager templates, HolderLookup.Provider lookup) {
+        if (finder == null || !(lookup instanceof RegistryAccess registries)) return null;
+        // End Cities need their templates; without a server to borrow them from, exits skip city blocks.
+        StructureReplay cities = templates == null ? null : StructureReplay.create(seed, dimension.levelKey(), lookup, chunkGenerator,
+                biomeSource, randomState, calculator, templates, heightAccessor, StructureReplay.END_CITIES);
+        return new EndGatewayFinder(seed, terrain, finder, cities, heightAccessor, registries);
     }
 
     static DungeonFinder dungeonsOrNull(Supplier<DungeonFinder> setup) {
@@ -250,6 +262,15 @@ public final class SeedWorld {
 
     static HolderLookup.Provider vanillaLookup() {
         return VanillaWrapperLookupHolder.INSTANCE;
+    }
+
+    public BlockPos gatewayExit(int index) {
+        if (gateways == null) throw new IllegalStateException("Not the End");
+        return gateways.exit(index);
+    }
+
+    EndGatewayFinder gatewayFinder() {
+        return gateways;
     }
 
     TerrainSampler terrain() {
@@ -271,11 +292,13 @@ public final class SeedWorld {
     public List<Identifier> featureIds() {
         List<Identifier> ids = new ArrayList<>(features == null ? List.of() : features.available());
         if (dungeons != null) ids.addAll(DungeonFinder.IDS);
+        if (gateways != null) ids.addAll(EndGatewayFinder.IDS);
         return List.copyOf(ids);
     }
 
     public boolean isFeature(Identifier id) {
         if (DungeonFinder.isDungeon(id)) return dungeons != null;
+        if (EndGatewayFinder.isGateway(id)) return gateways != null;
         return features != null && features.supports(id);
     }
 
@@ -292,6 +315,9 @@ public final class SeedWorld {
         if (DungeonFinder.isDungeon(featureId)) {
             return dungeons == null ? List.of() : dungeons.inChunk(featureId, chunkX, chunkZ);
         }
+        if (EndGatewayFinder.isGateway(featureId)) {
+            return gateways == null ? List.of() : gateways.inChunk(chunkX, chunkZ);
+        }
         return features == null ? List.of() : features.inChunk(featureId, chunkX, chunkZ);
     }
 
@@ -302,29 +328,14 @@ public final class SeedWorld {
     public List<FeatureFinder.FeatureHit> findFeatures(Identifier featureId, int centerX, int centerZ, int radiusBlocks, int maxResults,
                                                        BooleanSupplier cancelled, RingSearch.Progress progress) {
         if (!isFeature(featureId)) return List.of();
-        if (DungeonFinder.isDungeon(featureId)) {
-            return RingSearch.find((cx, cz) -> featuresInChunk(featureId, cx, cz), centerX, centerZ,
-                    Math.max(1, radiusBlocks >> 4), maxResults, MAX_FEATURE_CHUNKS, RingSearch.THREADS, cancelled, progress);
-        }
-        int centerChunkX = centerX >> 4;
-        int centerChunkZ = centerZ >> 4;
         int radiusChunks = Math.max(1, radiusBlocks >> 4);
-        List<FeatureFinder.FeatureHit> hits = new ArrayList<>();
-        int scanned = 0;
-        for (int r = 0; r <= radiusChunks && scanned < MAX_FEATURE_CHUNKS; r++) {
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    scanned++;
-                    hits.addAll(featuresInChunk(featureId, centerChunkX + dx, centerChunkZ + dz));
-                }
-            }
-            if (hits.size() >= maxResults * 2) break;
+        if (EndGatewayFinder.isGateway(featureId)) {
+            List<FeatureFinder.FeatureHit> hits = new ArrayList<>(gateways.find(centerX >> 4, centerZ >> 4, radiusChunks, cancelled, progress));
+            hits.sort(Comparator.comparingDouble(h -> distanceSq(h.blockX(), h.blockZ(), centerX, centerZ)));
+            return hits;
         }
-        return hits.stream()
-                .sorted(Comparator.comparingDouble(h -> distanceSq(h.blockX(), h.blockZ(), centerX, centerZ)))
-                .limit(maxResults)
-                .toList();
+        return RingSearch.find((cx, cz) -> featuresInChunk(featureId, cx, cz), centerX, centerZ,
+                radiusChunks, maxResults, MAX_FEATURE_CHUNKS, RingSearch.THREADS, cancelled, progress);
     }
 
     private static double distanceSq(int x, int z, int cx, int cz) {

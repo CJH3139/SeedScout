@@ -23,6 +23,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -44,10 +45,12 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 final class StructureReplay {
-    private static final Set<Identifier> REPLAYED = Set.of(
+    static final Set<Identifier> MINESHAFTS = Set.of(
             Identifier.withDefaultNamespace("mineshaft"), Identifier.withDefaultNamespace("mineshaft_mesa"));
+    static final Set<Identifier> END_CITIES = Set.of(Identifier.withDefaultNamespace("end_city"));
     private static final int REFERENCE_RANGE = 8;
     private static final int CAPACITY = 65536;
 
@@ -60,6 +63,7 @@ final class StructureReplay {
     private final BiomeSource biomeSource;
     private final RandomState randomState;
     private final ChunkGeneratorStructureState calculator;
+    private final StructureTemplateManager templates;
     private final LevelHeightAccessor height;
     private final List<Holder<StructureSet>> sets;
     private final List<Placed> placed;
@@ -72,7 +76,8 @@ final class StructureReplay {
 
     private StructureReplay(long seed, ResourceKey<Level> dimension, RegistryAccess registries, ChunkGenerator generator,
                             BiomeSource biomeSource, RandomState randomState, ChunkGeneratorStructureState calculator,
-                            LevelHeightAccessor height, List<Holder<StructureSet>> sets, List<Placed> placed) {
+                            StructureTemplateManager templates, LevelHeightAccessor height, List<Holder<StructureSet>> sets,
+                            List<Placed> placed) {
         this.seed = seed;
         this.dimension = dimension;
         this.registries = registries;
@@ -80,6 +85,7 @@ final class StructureReplay {
         this.biomeSource = biomeSource;
         this.randomState = randomState;
         this.calculator = calculator;
+        this.templates = templates;
         this.height = height;
         this.sets = sets;
         this.placed = placed;
@@ -90,10 +96,16 @@ final class StructureReplay {
     static StructureReplay create(long seed, ResourceKey<Level> dimension, HolderLookup.Provider lookup, ChunkGenerator generator,
                                   BiomeSource biomeSource, RandomState randomState, ChunkGeneratorStructureState calculator,
                                   LevelHeightAccessor height) {
-        if (!(lookup instanceof RegistryAccess registries)) return null;
+        return create(seed, dimension, lookup, generator, biomeSource, randomState, calculator, null, height, MINESHAFTS);
+    }
+
+    static StructureReplay create(long seed, ResourceKey<Level> dimension, HolderLookup.Provider lookup, ChunkGenerator generator,
+                                  BiomeSource biomeSource, RandomState randomState, ChunkGeneratorStructureState calculator,
+                                  StructureTemplateManager templates, LevelHeightAccessor height, Set<Identifier> replayed) {
+        if (!(lookup instanceof RegistryAccess registries) || calculator == null) return null;
         List<Holder<StructureSet>> sets = new ArrayList<>();
         for (Holder<StructureSet> set : calculator.possibleStructureSets()) {
-            if (set.value().structures().stream().anyMatch(entry -> replayed(entry.structure()))) sets.add(set);
+            if (set.value().structures().stream().anyMatch(entry -> replayed(entry.structure(), replayed))) sets.add(set);
         }
         if (sets.isEmpty()) return null;
         List<Placed> placed = new ArrayList<>();
@@ -101,14 +113,14 @@ final class StructureReplay {
         for (Holder.Reference<Structure> holder : registries.lookupOrThrow(Registries.STRUCTURE).listElements().toList()) {
             int step = holder.value().step().ordinal();
             int index = next[step]++;
-            if (replayed(holder)) placed.add(new Placed(holder, holder.value(), step, index));
+            if (replayed(holder, replayed)) placed.add(new Placed(holder, holder.value(), step, index));
         }
-        return new StructureReplay(seed, dimension, registries, generator, biomeSource, randomState, calculator, height,
+        return new StructureReplay(seed, dimension, registries, generator, biomeSource, randomState, calculator, templates, height,
                 List.copyOf(sets), List.copyOf(placed));
     }
 
-    private static boolean replayed(Holder<Structure> structure) {
-        return structure.unwrapKey().map(key -> REPLAYED.contains(key.identifier())).orElse(false);
+    private static boolean replayed(Holder<Structure> structure, Set<Identifier> replayed) {
+        return structure.unwrapKey().map(key -> replayed.contains(key.identifier())).orElse(false);
     }
 
     void placeAround(DungeonRoom.Blocks blocks, WorldgenRandom random, int chunkX, int chunkZ, int lastStep) {
@@ -116,10 +128,23 @@ final class StructureReplay {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                place(starts, blocks, random, chunkX + dx, chunkZ + dz, lastStep);
+                place(starts, blocks, random, chunkX + dx, chunkZ + dz, 0, lastStep);
             }
         }
-        place(starts, blocks, random, chunkX, chunkZ, lastStep);
+        place(starts, blocks, random, chunkX, chunkZ, 0, lastStep);
+    }
+
+    boolean placesIn(int step) {
+        for (Placed entry : placed) {
+            if (entry.step() == step) return true;
+        }
+        return false;
+    }
+
+    /** Places this step's pieces in one chunk; {@code starts} caches the starts found nearby across the chunk's steps. */
+    void placeStep(Map<Long, List<StructureStart>> starts, DungeonRoom.Blocks blocks, WorldgenRandom random, int chunkX, int chunkZ,
+                   int step) {
+        place(starts, blocks, random, chunkX, chunkZ, step, step);
     }
 
     static Map<String, Long> pieceFailures() {
@@ -127,7 +152,7 @@ final class StructureReplay {
     }
 
     private void place(Map<Long, List<StructureStart>> starts, DungeonRoom.Blocks blocks, WorldgenRandom random,
-                       int chunkX, int chunkZ, int lastStep) {
+                       int chunkX, int chunkZ, int firstStep, int lastStep) {
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
         List<StructureStart> reaching = new ArrayList<>();
@@ -154,7 +179,7 @@ final class StructureReplay {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
         WorldGenLevel level = level(blocks, chunkPos);
         for (Placed entry : placed) {
-            if (entry.step() > lastStep) continue;
+            if (entry.step() < firstStep || entry.step() > lastStep) continue;
             random.setFeatureSeed(decorationSeed, entry.index(), entry.step());
             for (StructureStart start : reaching) {
                 if (start.getStructure() != entry.structure()) continue;
@@ -177,7 +202,7 @@ final class StructureReplay {
             } catch (UnsupportedOperationException e) {
                 String method = String.valueOf(e.getMessage());
                 if (PIECE_FAILURES.merge(method, 1L, Long::sum) == 1L && !method.equals("getLevel")) {
-                    SeedScoutClient.LOGGER.warn("Dungeon structure replay: the proxy level has no {}, so some {} pieces are cut short",
+                    SeedScoutClient.LOGGER.warn("Structure replay: the proxy level has no {}, so some {} pieces are cut short",
                             method, start.getStructure().getClass().getSimpleName());
                 }
             }
@@ -254,7 +279,7 @@ final class StructureReplay {
 
     private Optional<StructureStart> generate(Holder<Structure> structure, ChunkPos pos) {
         StructureStart start = Compat.generateStructure(structure, dimension, registries, generator, biomeSource, randomState,
-                calculator.getLevelSeed(), pos, height);
+                templates, calculator.getLevelSeed(), pos, height);
         return start.isValid() ? Optional.of(start) : Optional.empty();
     }
 
@@ -299,6 +324,8 @@ final class StructureReplay {
             }
             case "getMaxY" -> height.getMaxY();
             case "getSeed" -> seed;
+            // Only entity spawns (End City shulkers, item frames) ask for this, and they place no blocks.
+            case "getRandom" -> RandomSource.create(seed);
             case "registryAccess" -> registries;
             case "hashCode" -> System.identityHashCode(proxy);
             case "equals" -> proxy == args[0];

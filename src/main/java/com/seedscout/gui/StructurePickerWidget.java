@@ -5,6 +5,7 @@ import com.seedscout.worldgen.BiomeColors;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
@@ -16,15 +17,15 @@ public final class StructurePickerWidget extends ObjectSelectionList<StructurePi
     private static final int ROW_HEIGHT = 20;
     private final List<Identifier> all;
     private final Consumer<Identifier> onPick;
-    private final boolean biomes;
+    private final Predicate<Identifier> isBiome;
 
     public StructurePickerWidget(Minecraft client, int x, int y, int width, int height, List<Identifier> all,
-                                 boolean biomes, Consumer<Identifier> onPick) {
+                                 Predicate<Identifier> isBiome, Consumer<Identifier> onPick) {
         super(client, width, height, y, ROW_HEIGHT);
         setX(x);
         this.all = all;
         this.onPick = onPick;
-        this.biomes = biomes;
+        this.isBiome = isBiome;
         filter("");
     }
 
@@ -61,7 +62,7 @@ public final class StructurePickerWidget extends ObjectSelectionList<StructurePi
         public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
             int x = getX() + 2;
             int y = getY() + 2;
-            if (biomes) {
+            if (isBiome.test(id)) {
                 StructureIcons.drawSwatch(context, BiomeColors.colorOf(id), x, y);
             } else {
                 StructureIcons.drawIcon(context, id, x, y);

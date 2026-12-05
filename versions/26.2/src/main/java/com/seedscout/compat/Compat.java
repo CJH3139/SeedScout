@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.ServerPacksSource;
@@ -62,6 +63,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public final class Compat {
     public static final RenderPipeline SEE_THROUGH = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -146,7 +148,9 @@ public final class Compat {
         chunk.setPersistedStatus(ChunkStatus.NOISE);
         BiomeManager biomes = new BiomeManager(regionBiomes(chunk, generator.getBiomeSource(), randomState.sampler()),
                 BiomeManager.obfuscateSeed(seed));
-        generator.buildSurface(chunk, new WorldGenerationContext(generator, height), randomState, NO_STRUCTURES, biomes, Blender.empty(), null);
+        // A superset prunes no reachable surface rule, so blocks match vanilla; null breaks mods like zfastsurface.
+        generator.buildSurface(chunk, new WorldGenerationContext(generator, height), randomState, NO_STRUCTURES, biomes, Blender.empty(),
+                generator.getBiomeSource().possibleBiomes());
         chunk.setPersistedStatus(ChunkStatus.SURFACE);
         applyCarvers(generator, registries, seed, randomState, biomes, chunk);
         chunk.setPersistedStatus(ChunkStatus.CARVERS);
@@ -217,8 +221,13 @@ public final class Compat {
 
     public static StructureStart generateStructure(Holder<Structure> structure, ResourceKey<Level> dimension, RegistryAccess registries,
                                                    ChunkGenerator generator, BiomeSource biomeSource, RandomState randomState,
-                                                   long seed, ChunkPos pos, LevelHeightAccessor height) {
-        return structure.value().generate(structure, dimension, registries, generator, biomeSource, randomState, null, seed, pos, 0, height,
+                                                   StructureTemplateManager templates, long seed, ChunkPos pos,
+                                                   LevelHeightAccessor height) {
+        return structure.value().generate(structure, dimension, registries, generator, biomeSource, randomState, templates, seed, pos, 0, height,
                 structure.value().biomes()::contains);
+    }
+
+    public static StructureTemplateManager templates(MinecraftServer server) {
+        return server.getStructureManager();
     }
 }

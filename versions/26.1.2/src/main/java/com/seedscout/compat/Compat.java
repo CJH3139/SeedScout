@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.ServerPacksSource;
@@ -62,6 +63,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 public final class Compat {
     public static final RenderPipeline SEE_THROUGH = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -218,8 +220,13 @@ public final class Compat {
 
     public static StructureStart generateStructure(Holder<Structure> structure, ResourceKey<Level> dimension, RegistryAccess registries,
                                                    ChunkGenerator generator, BiomeSource biomeSource, RandomState randomState,
-                                                   long seed, ChunkPos pos, LevelHeightAccessor height) {
-        return structure.value().generate(structure, dimension, registries, generator, biomeSource, randomState, null, seed, pos, 0, height,
+                                                   StructureTemplateManager templates, long seed, ChunkPos pos,
+                                                   LevelHeightAccessor height) {
+        return structure.value().generate(structure, dimension, registries, generator, biomeSource, randomState, templates, seed, pos, 0, height,
                 structure.value().biomes()::contains);
+    }
+
+    public static StructureTemplateManager templates(MinecraftServer server) {
+        return server.getStructureManager();
     }
 }

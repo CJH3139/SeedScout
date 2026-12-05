@@ -91,6 +91,9 @@ subprojects { p ->
                 runs {
                     client {
                         vmArg "-Dseedscout.audit=${System.getProperty("seedscout.audit")}"
+                        if (System.getProperty("seedscout.auditSeed") != null) {
+                            vmArg "-Dseedscout.auditSeed=${System.getProperty("seedscout.auditSeed")}"
+                        }
                     }
                 }
             }
